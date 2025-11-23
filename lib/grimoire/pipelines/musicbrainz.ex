@@ -11,7 +11,7 @@ defmodule Grimoire.Pipelines.Musicbrainz do
 
   @impl true
   def init(_opts) do
-    Logger.info("Starting musicbrainz pipeline")
+    Logger.info("Starting Musicbrainz pipeline")
 
     config = PipelineConfig.load(:musicbrainz)
     Logger.debug("CSV Path: #{config.csv_path}")
@@ -28,18 +28,26 @@ defmodule Grimoire.Pipelines.Musicbrainz do
     # Start the pipeline stages dynamically
 
     # Dynamically subscribe the pipeline
-    Logger.info("Subscribing pipeline stages...")
-    GenStage.sync_subscribe(:to_rdf, to: :csv_source, max_demand: 10_000, min_demand: 7500)
-    GenStage.sync_subscribe(:batcher, to: :to_rdf, max_demand: 10_000, min_demand: 7500)
-    GenStage.sync_subscribe(:graph, to: :batcher, max_demand: 10_000, min_demand: 7500)
-    Logger.info("Finished subscribing pipeline stages...")
+    Logger.debug("Subscribing pipeline stages...")
+    GenStage.sync_subscribe(:to_rdf, to: :csv_source, max_demand: 40_000, min_demand: 20_000)
+    GenStage.sync_subscribe(:batcher, to: :to_rdf, max_demand: 40_000, min_demand: 20_000)
+    GenStage.sync_subscribe(:graph, to: :batcher, max_demand: 40_000, min_demand: 20_000)
+    Logger.debug("Finished subscribing pipeline stages...")
 
-    Logger.info("Source: #{inspect(Process.whereis(:csv_source))}")
-    Logger.info("To_RDF: #{inspect(Process.whereis(:to_rdf))}")
-    Logger.info("batcher: #{inspect(Process.whereis(:batcher))}")
-    Logger.info("graph: #{inspect(Process.whereis(:graph))}")
+    Logger.debug("Source: #{inspect(Process.whereis(:csv_source))}")
+    Logger.debug("To_RDF: #{inspect(Process.whereis(:to_rdf))}")
+    Logger.debug("batcher: #{inspect(Process.whereis(:batcher))}")
+    Logger.debug("graph: #{inspect(Process.whereis(:graph))}")
     # Monitor all stages
     refs = monitor_all_stages([:csv_source, :to_rdf, :batcher, :graph])
+    :ok =
+      :telemetry.attach(
+        # unique handler id
+        "Musicbrainz Telemetry",
+        [:grimoire, :stage, :handle_events],
+        &Grimoire.Telemetry.handle_event/4,
+        nil
+      )
     {:ok, %{refs: refs}}
   end
 

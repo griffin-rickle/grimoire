@@ -17,9 +17,15 @@ defmodule Grimoire.Stages.Source.CSV_Source do
   
   @impl true
   def handle_demand(demand, %{data_stream: data_stream} = state) when demand > 0 do
+    start_time = System.monotonic_time()
     Logger.debug("Handling demand in CSV pipeline source")
     events = Enum.take(data_stream, demand)
     new_stream = Stream.drop(data_stream, demand)
+
+    :telemetry.execute(
+      [:grimoire, :stage, :handle_events],
+      %{duration: System.monotonic_time() - start_time}, %{stage: __MODULE__, batch_size: demand}
+    )
 
     {:noreply, events, %{state | data_stream: new_stream}}
   end

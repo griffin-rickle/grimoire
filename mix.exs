@@ -9,6 +9,7 @@ defmodule Grimoire.MixProject do
       start_permanent: Mix.env() == :prod,
       deps: deps(),
       escript: [main_module: Grimoire],
+      logger: [level: :debug]
     ]
   end
 

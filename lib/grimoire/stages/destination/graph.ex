@@ -21,11 +21,13 @@ defmodule Grimoire.Stages.Destination.Graph do
   def handle_events(batches, _from, rate) do
     Logger.debug("Handling events in GraphPusher")
     Enum.each(batches, fn batch ->
-      start = System.monotonic_time(:millisecond)
+      start_time = System.monotonic_time()
       push(batch, nil)
-
-      duration = System.monotonic_time(:millisecond) - start
-      Logger.info("Batch of #{length(batch)} pushed in #{duration} ms")
+      :telemetry.execute(
+        [:grimoire, :stage, :handle_events],
+        %{duration: System.monotonic_time() - start_time},
+        %{stage: __MODULE__, batch_size: length(batch)}
+      )
     end)
     {:noreply, [], rate}
   end
